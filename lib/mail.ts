@@ -51,6 +51,8 @@ export async function processInbox(): Promise<{ read: number; applied: string[] 
       const subject = mail.subject || "(no subject)";
       const body = (mail.text || "").trim();
       const messageId = mail.messageId || `uid-${uid}-${Date.now()}`;
+      // IMAP "from" matching is a substring match (it also catches squad_1+x@...). Only the exact sender counts.
+      if (from !== ALLOWED_SENDER()) continue;
       read++;
 
       const { data: dup } = await db().from("emails").select("id").eq("message_id", messageId).maybeSingle();
