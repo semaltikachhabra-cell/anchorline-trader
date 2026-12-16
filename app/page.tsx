@@ -7,7 +7,7 @@ export default function Home() {
   return (
     <>
       <h1>News-driven paper-trading pilot</h1>
-      <p className="sub">An autonomous system that reads public news, places paper trades on Alpaca, and explains every one. Pilot window: 14 to 18 December 2026.</p>
+      <p className="sub">An autonomous system that reads public news, places paper trades on Alpaca, and explains every one. Pilot window: 14 to 22 December 2026 (extended).</p>
       <div className="grid">
         {views.map((v) => (
           <a key={v.href} href={v.href} className="card" style={{ textDecoration: "none", color: "inherit" }}>

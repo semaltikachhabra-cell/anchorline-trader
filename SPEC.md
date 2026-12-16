@@ -8,7 +8,7 @@ Stack: Next.js (App Router, TypeScript) on Vercel, Supabase Postgres, Alpaca **p
 | # | Requirement (from brief) | How we meet it |
 |---|---|---|
 | R1 | $100k pretend money, Alpaca **paper** account only. Never live. | Base URL hard-coded to `https://paper-api.alpaca.markets`; app refuses to start if `ALPACA_BASE_URL` is anything else. |
-| R2 | Runs unattended 14-18 Dec 2026 (US open ~8 pm IST, close ~2:30 am IST). | Scheduled ticks hit `/api/cron/tick` every 10 min; the route asks Alpaca `/v2/clock` and no-ops when the market is closed. |
+| R2 | Runs unattended 14-22 Dec 2026 (brief said 14-18; extended) (US open ~8 pm IST, close ~2:30 am IST). | Scheduled ticks hit `/api/cron/tick` every 10 min; the route asks Alpaca `/v2/clock` and no-ops when the market is closed. |
 | R3 | Every position opened for a specific news event. | A buy is only created from a stored `news_items` row; `trades.news_id` is NOT NULL for entries. |
 | R4 | Every position sold within 3 trading days. | `exit_by` date set at entry (3rd trading day, via Alpaca calendar). Tick force-sells anything at/after `exit_by`. Earlier exits on take-profit, stop-loss, or thesis-broken news. |
 | R5 | No single stock > 10% of portfolio. | Risk engine caps each order so (existing + new) value <= min(10%, condition override) of equity. |
@@ -71,6 +71,6 @@ trust = (wins + 1) / (wins + losses + 2), starting at 0.5 per source (domain-lev
 
 ## 7. Honest limits
 
-- Window 14-18 Dec; if the system goes live late on the 16th it has about two and a half trading nights. 20 completed trades will be hard to reach, and the system will not force bad trades to hit the number.
+- Window extended to 22 Dec (US trading days: 16, 17, 18, 21, 22). The system went live late on the 16th, so about 5 trading nights remain. 20 completed trades will be hard to reach, and the system will not force bad trades to hit the number.
 - Trade-time learning data is tiny. Trust scores move slowly; that is expected.
 - This is a learning exercise, not investment advice.
