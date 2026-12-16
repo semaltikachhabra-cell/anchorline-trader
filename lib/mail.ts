@@ -40,8 +40,10 @@ export async function processInbox(): Promise<{ read: number; applied: string[] 
   await imap.connect();
   const lock = await imap.getMailboxLock("INBOX");
   try {
-    const uids = (await imap.search({ seen: false })) || [];
-    for (const uid of uids.slice(0, 20)) {
+    // Only look at the authorised sender, last 3 days. Never touch other mail or any read/unread flags.
+    const found = (await imap.search({ from: ALLOWED_SENDER(), since: new Date(Date.now() - 3 * 86400000) })) || [];
+    const uids = found.slice(-30);
+    for (const uid of uids) {
       const msg = await imap.fetchOne(String(uid), { source: true });
       if (!msg || !msg.source) continue;
       const mail = await simpleParser(msg.source);
@@ -52,7 +54,7 @@ export async function processInbox(): Promise<{ read: number; applied: string[] 
       read++;
 
       const { data: dup } = await db().from("emails").select("id").eq("message_id", messageId).maybeSingle();
-      if (dup) { await imap.messageFlagsAdd(String(uid), ["\\Seen"]); continue; }
+      if (dup) continue;
 
       let kind: "condition_change" | "other" = "other";
       let result = "ignored: not from the authorised sender";
@@ -80,7 +82,6 @@ export async function processInbox(): Promise<{ read: number; applied: string[] 
           applied.push(`${key}=${JSON.stringify(value)}`);
         }
       }
-      await imap.messageFlagsAdd(String(uid), ["\\Seen"]);
     }
   } finally {
     lock.release();
