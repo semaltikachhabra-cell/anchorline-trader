@@ -70,7 +70,7 @@ tr:last-child td { border-bottom: none; }
 
 /* ---------- floating nav ---------- */
 .nav { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 4px; padding: 6px; background: rgba(30,30,30,.92); backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: 99px; z-index: 10; }
-.nav a { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 99px; text-decoration: none; color: var(--mute); font-size: 14px; font-weight: 500; }
+.nav a { white-space: nowrap; display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 99px; text-decoration: none; color: var(--mute); font-size: 14px; font-weight: 500; }
 .nav a.on { background: var(--blue); color: #fff; }
 .nav svg { width: 18px; height: 18px; }
 .foot { text-align: center; color: var(--mute); font-size: 12px; margin-top: 34px; }
@@ -79,4 +79,4 @@ tr:last-child td { border-bottom: none; }
 .tile { display: block; text-decoration: none; background: var(--sheet-2); border: 1px solid var(--line); border-radius: 20px; padding: 18px; margin-bottom: 12px; }
 .tile b { font-size: 17px; }
 .tile p { margin: 4px 0 0; color: var(--mute); font-size: 14px; }
-@media (max-width: 480px) { .hero-value { font-size: 38px; } .nav a span { display: none; } .nav a { padding: 10px 14px; } }
+@media (max-width: 520px) { .hero-value { font-size: 38px; } .nav a span { display: none; } .nav a { padding: 10px 14px; } }
