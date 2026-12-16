@@ -3,24 +3,51 @@ import { addCost } from "./db";
 import { env } from "./env";
 
 let client: Anthropic | null = null;
-const model = () => process.env.LLM_MODEL || "claude-sonnet-5-5";
+const anthropicModel = () => process.env.LLM_MODEL || "claude-sonnet-5-5";
+const geminiModel = () => process.env.GEMINI_MODEL || "gemini-2.5-flash";
 
-// Rough published-style estimate (USD per million tokens). Shown as an estimate on the dashboard.
-const IN_PER_M = 3;
-const OUT_PER_M = 15;
+// Rough estimate (USD per million tokens), shown as an estimate on the dashboard. Gemini free tier is $0 in practice.
+const PRICES = { claude: [3, 15], gemini: [0.3, 2.5] } as const;
 
-async function ask(system: string, user: string, maxTokens = 1500): Promise<string> {
+async function askGemini(system: string, user: string, maxTokens: number): Promise<{ text: string; usd: number }> {
+  const key = env("GEMINI_API_KEY");
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel()}:generateContent`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: "user", parts: [{ text: user }] }],
+        generationConfig: { maxOutputTokens: maxTokens, responseMimeType: "application/json", temperature: 0.2 },
+      }),
+    }
+  );
+  const j: any = await res.json();
+  if (!res.ok) throw new Error(`Gemini ${res.status}: ${JSON.stringify(j).slice(0, 300)}`);
+  const text = (j.candidates?.[0]?.content?.parts ?? []).map((p: any) => p.text ?? "").join("");
+  const u = j.usageMetadata ?? {};
+  const usd = ((u.promptTokenCount ?? 0) * PRICES.gemini[0] + (u.candidatesTokenCount ?? 0) * PRICES.gemini[1]) / 1e6;
+  return { text, usd };
+}
+
+async function askClaude(system: string, user: string, maxTokens: number): Promise<{ text: string; usd: number }> {
   if (!client) client = new Anthropic({ apiKey: env("ANTHROPIC_API_KEY") });
   const r = await client.messages.create({
-    model: model(),
+    model: anthropicModel(),
     max_tokens: maxTokens,
     system,
     messages: [{ role: "user", content: user }],
   });
-  const usd =
-    ((r.usage?.input_tokens ?? 0) * IN_PER_M + (r.usage?.output_tokens ?? 0) * OUT_PER_M) / 1e6;
-  await addCost(usd).catch(() => {});
-  return r.content.map((b: any) => (b.type === "text" ? b.text : "")).join("");
+  const usd = ((r.usage?.input_tokens ?? 0) * PRICES.claude[0] + (r.usage?.output_tokens ?? 0) * PRICES.claude[1]) / 1e6;
+  return { text: r.content.map((b: any) => (b.type === "text" ? b.text : "")).join(""), usd };
+}
+
+/** Gemini when GEMINI_API_KEY is set, otherwise Claude. */
+async function ask(system: string, user: string, maxTokens = 1500): Promise<string> {
+  const r = process.env.GEMINI_API_KEY ? await askGemini(system, user, maxTokens) : await askClaude(system, user, maxTokens);
+  await addCost(r.usd).catch(() => {});
+  return r.text;
 }
 
 function parseJson<T>(text: string, fallback: T): T {
