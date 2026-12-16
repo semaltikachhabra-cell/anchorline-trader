@@ -21,7 +21,7 @@ Stack: Next.js on Vercel, Supabase Postgres, Alpaca paper API, Claude API, Gmail
 3. **Mailbox**: a dedicated Gmail account, 2-step verification on, then create an *App password*. This address is what the system sends from and reads. Give Mesa this address in the submission form.
 4. **Anthropic API key** for the analyst model.
 5. **Vercel**: import this repo, add every variable from `.env.example`. Set `CRON_SECRET` to a long random string.
-6. **Scheduler**: in the GitHub repo add secrets `CRON_SECRET` and `APP_URL` (your Vercel URL). `.github/workflows/tick.yml` then calls `/api/cron/tick` every 10 minutes during market hours. The evening report runs from the Vercel cron in `vercel.json` (14:00 UTC, about 7:30 pm IST).
+6. **Scheduler**: in the GitHub repo add secrets `CRON_SECRET` and `APP_URL` (your Vercel URL). The workflow file currently sits at `scheduler/tick.yml` because the GitHub token lacked `workflow` scope. Run `gh auth refresh -s workflow`, then `mkdir -p .github/workflows && git mv scheduler/tick.yml .github/workflows/tick.yml`, commit and push. It then calls `/api/cron/tick` every 10 minutes during market hours. The evening report runs from the Vercel cron in `vercel.json` (14:00 UTC, about 7:30 pm IST).
 
 ## Test before the market opens
 
