@@ -4,7 +4,7 @@ import { env } from "./env";
 
 let client: Anthropic | null = null;
 const anthropicModel = () => process.env.LLM_MODEL || "claude-sonnet-5-5";
-const geminiModel = () => process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const geminiModel = () => process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
 // Rough estimate (USD per million tokens), shown as an estimate on the dashboard. Gemini free tier is $0 in practice.
 const PRICES = { claude: [3, 15], gemini: [0.3, 2.5] } as const;
@@ -19,7 +19,7 @@ async function askGemini(system: string, user: string, maxTokens: number): Promi
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: "user", parts: [{ text: user }] }],
-        generationConfig: { maxOutputTokens: maxTokens, responseMimeType: "application/json", temperature: 0.2 },
+        generationConfig: { maxOutputTokens: Math.max(maxTokens, 4096), responseMimeType: "application/json", temperature: 0.2 },
       }),
     }
   );
