@@ -120,7 +120,9 @@ export async function tick(opts: { force?: boolean } = {}) {
       const startOfDay = new Date(Date.now() - 20 * 3600 * 1000).toISOString();
       const { count: today } = await db().from("trades").select("*", { count: "exact", head: true }).gte("opened_at", startOfDay);
 
-      const out = await decide({
+      let out: Awaited<ReturnType<typeof decide>>;
+      try {
+      out = await decide({
         news: fresh as any,
         positions: positions.map((p) => ({
           symbol: p.symbol, qty: num(p.qty), entry: num(p.avg_entry_price), now: num(p.current_price),
@@ -129,6 +131,12 @@ export async function tick(opts: { force?: boolean } = {}) {
         equity, cash, completedTrades: done ?? 0, tradesToday: today ?? 0,
         targetTrades: cond.min_trades_target, trust, conditions: cond,
       });
+      } catch (e) {
+        // AI outage: leave the news unseen so the next tick retries; exits above already ran.
+        log.push(`analyst unavailable: ${(e as Error).message.slice(0, 160)}`);
+        await logRun("tick", false, log.join(" | "));
+        return { ok: false, log };
+      }
 
       let acted = 0;
       for (const d of out.decisions.slice(0, 3)) {

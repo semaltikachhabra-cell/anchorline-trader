@@ -9,26 +9,48 @@ const geminiModel = () => process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 // Rough estimate (USD per million tokens), shown as an estimate on the dashboard. Gemini free tier is $0 in practice.
 const PRICES = { claude: [3, 15], gemini: [0.3, 2.5] } as const;
 
-async function askGemini(system: string, user: string, maxTokens: number): Promise<{ text: string; usd: number }> {
-  const key = env("GEMINI_API_KEY");
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel()}:generateContent`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: [{ role: "user", parts: [{ text: user }] }],
-        generationConfig: { maxOutputTokens: Math.max(maxTokens, 4096), responseMimeType: "application/json", temperature: 0.2 },
-      }),
-    }
-  );
-  const j: any = await res.json();
-  if (!res.ok) throw new Error(`Gemini ${res.status}: ${JSON.stringify(j).slice(0, 300)}`);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function geminiOnce(model: string, system: string, user: string, maxTokens: number) {
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": env("GEMINI_API_KEY") },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: "user", parts: [{ text: user }] }],
+      generationConfig: { maxOutputTokens: Math.max(maxTokens, 4096), responseMimeType: "application/json", temperature: 0.2 },
+    }),
+  });
+  const j: any = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err: any = new Error(`Gemini ${model} ${res.status}: ${JSON.stringify(j).slice(0, 200)}`);
+    err.status = res.status;
+    throw err;
+  }
   const text = (j.candidates?.[0]?.content?.parts ?? []).map((p: any) => p.text ?? "").join("");
+  if (!text) throw new Error(`Gemini ${model}: empty response`);
   const u = j.usageMetadata ?? {};
   const usd = ((u.promptTokenCount ?? 0) * PRICES.gemini[0] + (u.candidatesTokenCount ?? 0) * PRICES.gemini[1]) / 1e6;
   return { text, usd };
+}
+
+/** Retry transient errors (429/5xx), then fall back through other Gemini models. */
+async function askGemini(system: string, user: string, maxTokens: number): Promise<{ text: string; usd: number }> {
+  const models = [...new Set([geminiModel(), "gemini-3.1-flash-lite", "gemini-flash-latest"])];
+  let last: Error = new Error("Gemini unavailable");
+  for (const m of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        return await geminiOnce(m, system, user, maxTokens);
+      } catch (e: any) {
+        last = e;
+        const transient = !e.status || e.status === 429 || e.status >= 500;
+        if (!transient) break; // bad request / not found: try the next model
+        await sleep(1500 * (attempt + 1));
+      }
+    }
+  }
+  throw last;
 }
 
 async function askClaude(system: string, user: string, maxTokens: number): Promise<{ text: string; usd: number }> {
