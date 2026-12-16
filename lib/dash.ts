@@ -37,3 +37,12 @@ export async function loadFamily(id: number) {
   const { data: all } = await db().from("families").select("id,name").order("id");
   return { fam, all: all ?? [] };
 }
+
+/** Narrow the equity curve to a range pill (1d, 1w, 1m). "all" keeps everything. */
+export function filterRange<T extends { ts: string }>(snaps: T[], range?: string): T[] {
+  const ms = ({ "1d": 864e5, "1w": 7 * 864e5, "1m": 30 * 864e5 } as Record<string, number>)[range ?? ""];
+  if (!ms) return snaps;
+  const cut = Date.now() - ms;
+  const f = snaps.filter((s) => new Date(s.ts).getTime() >= cut);
+  return f.length >= 2 ? f : snaps.slice(-2);
+}

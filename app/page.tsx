@@ -5,17 +5,22 @@ export default function Home() {
     { href: "/family/1", t: "Family view (14 families)", d: "Each family's own share of the portfolio. One view is enough as a representative." },
   ];
   return (
-    <>
-      <h1>News-driven paper-trading pilot</h1>
-      <p className="sub">An autonomous system that reads public news, places paper trades on Alpaca, and explains every one. Pilot window: 14 to 22 December 2026 (extended).</p>
-      <div className="grid">
+    <div className="page">
+      <section className="hero">
+        <div className="hero-top">
+          <div className="avatar">A</div>
+          <div className="hero-title">Anchorline Capital ▾</div>
+        </div>
+        <div className="hero-value" style={{ fontSize: 34 }}>News-driven paper-trading pilot</div>
+        <div className="chipwrap"><span className="chip">14 to 22 December 2026 (extended)</span></div>
+      </section>
+      <div className="sheet">
+        <p className="sub">An autonomous system that reads public news, places paper trades on Alpaca with pretend money, and explains every one. Pick a view.</p>
         {views.map((v) => (
-          <a key={v.href} href={v.href} className="card" style={{ textDecoration: "none", color: "inherit" }}>
-            <div className="v" style={{ fontSize: 18 }}>{v.t}</div>
-            <div className="sub" style={{ margin: "6px 0 0" }}>{v.d}</div>
-          </a>
+          <a key={v.href} href={v.href} className="tile"><b>{v.t}</b><p>{v.d}</p></a>
         ))}
+        <p className="foot">Paper trading with pretend money. A learning exercise, not investment advice.</p>
       </div>
-    </>
+    </div>
   );
 }
