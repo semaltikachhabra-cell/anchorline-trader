@@ -59,6 +59,7 @@ async function reconcile() {
 export async function tick(opts: { force?: boolean } = {}) {
   const clock = await getClock();
   if (!clock.is_open && !opts.force) {
+    try { await reconcile(); } catch (e) { console.error("closed-market reconcile failed", e); }
     return { skipped: "market closed", next_open: clock.next_open };
   }
   const log: string[] = [];

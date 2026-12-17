@@ -3,7 +3,9 @@ name: tick
 # US market hours 14:30-21:00 UTC (winter time). Extra runs outside hours are harmless: the route checks Alpaca's clock.
 on:
   schedule:
-    - cron: "*/10 14-21 * * 1-5"
+    - cron: "3,13,23,33,43,53 14-21 * * 1-5"
+    - cron: "7,17,27,37,47,57 14-21 * * 1-5"
+    - cron: "0,15,30,45 14-21 * * 1-5"
   workflow_dispatch: {}
 jobs:
   tick:
